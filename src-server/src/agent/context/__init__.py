@@ -73,6 +73,8 @@ class AgentContext:
 
     @classmethod
     async def create(cls, task: task_runtime_schemas.TaskRuntimeContext) -> Self:
+        from ..task.runtime_manager import AgentTaskRuntimeKey
+
         task_key = AgentTaskRuntimeKey(task.type, task.id)
         assert task.agent_id is not None
 
