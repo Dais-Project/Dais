@@ -14,6 +14,7 @@ import type {
   ToolRequirePermissionEvent,
   TaskType,
 } from "@/api/generated/schemas";
+import type { ErrorResponse, FetchError } from "@/api/orval-mutator/custom-fetch";
 import { createSseStream } from "@/lib/sse";
 import { API_BASE } from "..";
 
@@ -40,6 +41,7 @@ export type TaskSseCallbacks = {
   onToolRequirePermission?: (data: ToolRequirePermissionEvent) => void;
 
   // error and close callbacks
+  onHttpError?: (error: FetchError<ErrorResponse>) => void;
   onError?: (error: ErrorEvent) => void;
   onSseError?: (error: Error) => void;
   onClose?: () => void;
@@ -59,6 +61,7 @@ function createTaskSseStream(url: URL | string, {
   const abortController = createSseStream<AgentEvent>(url, {
     body,
     headers,
+    onHttpError: callbacks.onHttpError,
     onMessage: ({ data }) => {
       switch (data?.event_id) {
         case "TASK_START":

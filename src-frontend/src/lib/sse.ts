@@ -1,12 +1,14 @@
 import { fetchEventSource } from "@microsoft/fetch-event-source";
 import { getDesktopAuthHeaders } from "@/lib/desktop-auth";
 import { resetAuthSessionQuery } from "@/api/auth";
+import { type ErrorResponse, FetchError } from "@/api/orval-mutator/custom-fetch";
 
 type SseStreamOptions<TData> = {
   body?: object;
   method?: string;
   headers?: Record<string, string>;
   onConnect?: (response: Response) => void;
+  onHttpError?: (error: FetchError<ErrorResponse>) => void;
   onMessage: (event: { event: string; data: TData | null }) => void;
   onError?: (error: Error) => void;
   onClose?: () => void;
@@ -14,7 +16,7 @@ type SseStreamOptions<TData> = {
 
 export function createSseStream<TData>(
   url: URL | string,
-  { body, method = "POST", headers = {}, onConnect, onMessage, onError, onClose }: SseStreamOptions<TData>
+  { body, method = "POST", headers = {}, onConnect, onHttpError, onMessage, onError, onClose }: SseStreamOptions<TData>
 ): AbortController {
   const abortController = new AbortController();
 
@@ -41,14 +43,22 @@ export function createSseStream<TData>(
         return;
       }
 
-      let errorMessage: string;
-      try {
-        const responseBody = await response.json();
-        errorMessage = responseBody?.error ?? `HTTP_${response.status}`;
-      } catch {
-        errorMessage = response.statusText || `HTTP_${response.status}`;
+      const fallbackMessage = response.statusText || `HTTP_${response.status}`;
+      const responseBody: Partial<ErrorResponse> | null = await response.json().catch(() => null);
+      if (abortController.signal.aborted) return;
+
+      if (responseBody?.error_code && typeof responseBody.message === "string") {
+        const fetchError = new FetchError(response.status, {
+          error_code: responseBody.error_code,
+          message: responseBody.message,
+        });
+        onHttpError?.(fetchError);
+        if (abortController.signal.aborted) {
+          // no need to pass error to onerror
+          return;
+        }
       }
-      throw new Error(errorMessage);
+      throw new Error(fallbackMessage);
     },
 
     onmessage(event) {

@@ -28,6 +28,7 @@ from src.settings import use_app_setting_manager
 from .aliases import BuiltInToolAliases
 from .models import AgentContextResource, AgentContextPersistence
 from .persistence import create_agent_context_persistence
+from ..exceptions import AgentModelNotConfiguredError
 from ..notes import NoteMaterializer
 from ..prompts import (
     BASE_INSTRUCTION,
@@ -83,7 +84,8 @@ class AgentContext:
             workspace = await WorkspaceService.from_db_session(db_session).get_by_id(task.workspace_id)
             skills = workspace.usable_skills
 
-            assert agent.model_id is not None
+            if agent.model_id is None:
+                raise AgentModelNotConfiguredError(agent.id)
             model = await LlmModelService.from_db_session(db_session).get_by_id(agent.model_id)
             provider = await ProviderService.from_db_session(db_session).get_by_id(model.provider_id)
 

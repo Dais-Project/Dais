@@ -14,9 +14,19 @@ class AgentError(Exception):
         self.error_code = error_code
 
 class AgentErrorCode(StrEnum):
+    AGENT_MODEL_NOT_CONFIGURED = "AGENT_MODEL_NOT_CONFIGURED"
     MESSAGE_NOT_FOUND = "MESSAGE_NOT_FOUND"
     TOOL_CALL_NOT_FOUND = "TOOL_CALL_NOT_FOUND"
     TASK_RUNTIME_CONFLICT = "TASK_RUNTIME_CONFLICT"
+
+
+class AgentModelNotConfiguredError(AgentError):
+    def __init__(self, agent_id: int):
+        super().__init__(
+            status.HTTP_409_CONFLICT,
+            AgentErrorCode.AGENT_MODEL_NOT_CONFIGURED,
+            f"Configure a model for agent {agent_id} before running the task",
+        )
 
 
 class MessageNotFoundError(AgentError):

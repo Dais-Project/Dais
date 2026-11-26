@@ -1,4 +1,5 @@
 {
+  "AGENT_MODEL_NOT_CONFIGURED": "Set a model for the selected agent, then try again.",
   "AGENT_NOT_FOUND": "The agent was not found.",
   "CANNOT_CREATE_BUILTIN_TOOLSET": "Built-in toolsets cannot be created.",
   "MCP_AUTH_FAILED": "Authentication failed. Check your credentials and try again.",

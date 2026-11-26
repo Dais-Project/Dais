@@ -12,6 +12,7 @@ import { useUnmount } from "ahooks";
 import type { TaskType } from "@/api/generated/schemas";
 import { continueTask, type TaskSseCallbacks } from "@/api/tasks";
 import { useWakeLock } from "@/hooks/use-wake-lock";
+import { getErrorMessage } from "@/i18n/error-message";
 import type { TaskState } from ".";
 
 type TaskStreamProps = {
@@ -47,6 +48,13 @@ function createOverrideCallbacks(
       setState("error");
       sseCallbacksRef.current.onError?.(...args);
       abortController.current = null;
+    },
+    onHttpError(error) {
+      abortController.current?.abort();
+      wakeLock.release();
+      setState("error");
+      abortController.current = null;
+      toast.error(getErrorMessage(error.errorCode));
     },
     onClose() {
       wakeLock.release();
